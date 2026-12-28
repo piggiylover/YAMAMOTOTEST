@@ -1,0 +1,116 @@
+api.controller = function ($scope, $timeout) {
+    var c = this;
+    var source = 'u_authority';
+    var target = 'u_ad_group';
+    var page = $scope.page;
+    var form = page && (typeof page.g_form === 'function' ? page.g_form() : page.g_form);
+    var version = 0;
+    var pending, timer, shownFor = null;
+    c.rows = [];
+    c.count = 0;
+
+    if (!form || typeof form.getValue !== 'function') {
+        c.message = 'カタログアイテムの申請画面で確認してください。';
+        return;
+    }
+    if (typeof form.hasField === 'function' &&
+        (!form.hasField(source) || !form.hasField(target))) {
+        c.error = true;
+        c.message = '変数 u_authority と u_ad_group の設定を確認してください。';
+        return;
+    }
+
+    function authority() {
+        return String(form.getValue(source) || '').trim().toLowerCase().replace(/\s*,\s*/g, ',');
+    }
+
+    function write(value) {
+        if (String(form.getValue(target) || '') !== value) form.setValue(target, value);
+    }
+
+    // カート再表示時は、取得した最新の候補と既存の選択を照合する。
+    var saved = String(form.getValue(target) || '').split(/\r?\n/).filter(Boolean);
+    c.save = function () {
+        if (!shownFor || shownFor !== authority()) return;
+        saved = c.rows.filter(function (row) { return row.checked; })
+            .map(function (row) { return row.name; });
+        c.count = saved.length;
+        write(saved.join('\n'));
+    };
+
+    function cancelTimers() {
+        if (pending) $timeout.cancel(pending);
+        if (timer) $timeout.cancel(timer);
+        pending = timer = null;
+    }
+
+    function load(ids, delay) {
+        cancelTimers();
+        var ticket = ++version;
+        shownFor = null;
+        c.rows = [];
+        c.count = 0;
+        c.error = c.retryable = false;
+        if (!ids) {
+            saved = [];
+            write('');
+            c.message = '権限情報を選択してください。';
+            return;
+        }
+        if (ticket > 1) write('');
+        if (!/^[0-9a-f]{32}(,[0-9a-f]{32})*$/i.test(ids)) {
+            write('');
+            c.error = true;
+            c.message = '権限情報の値が正しくありません。';
+            return;
+        }
+
+        function current() {
+            return version === ticket && ids === authority();
+        }
+
+        function fail(code) {
+            if (!current()) return;
+            version++;
+            cancelTimers();
+            write('');
+            c.error = c.retryable = true;
+            c.message = 'ADグループの取得に失敗しました。(' + code + ')';
+        }
+
+        function render(response) {
+            if (!current()) return;
+            var result = response && response.data && response.data.result;
+            if (!result || !result.ok) return fail((result && result.code) || 'SERVER_ERROR');
+            if (!Array.isArray(result.groups) || result.groups.some(function (name) {
+                return typeof name !== 'string' || !name || /[\r\n]/.test(name);
+            })) return fail('INVALID_RESPONSE');
+
+            cancelTimers();
+            c.rows = result.groups.map(function (name) {
+                return {name: name, checked: saved.indexOf(name) >= 0};
+            });
+            shownFor = ids;
+            c.message = c.rows.length ? '' : '該当するADグループがありません。';
+            c.save();
+        }
+
+        c.message = 'ADグループを取得中です…';
+        pending = $timeout(function () {
+            pending = null;
+            if (!current()) return;
+            timer = $timeout(function () { fail('TIMEOUT'); }, 20000);
+            c.server.get({action: 'getGroups', authority: ids}).then(render, function () {
+                fail('REQUEST_FAILED');
+            });
+        }, delay);
+    }
+
+    c.retry = function () { load(authority(), 0); };
+    var stop = $scope.$watch(authority, function (ids) { load(ids, 250); });
+    $scope.$on('$destroy', function () {
+        version++;
+        cancelTimers();
+        stop();
+    });
+};

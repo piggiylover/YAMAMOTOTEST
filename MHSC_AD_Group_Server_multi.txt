@@ -1,0 +1,19 @@
+(function () {
+    // Global の既存 Script Include を再利用。初期表示時は REST を呼ばない。
+    if (!input || input.action !== 'getGroups') return;
+
+    data.result = {ok: false, code: 'AUTHORITY_DENIED', groups: []};
+    if (gs.getUserName() === 'guest') return;
+    if (typeof input.authority !== 'string' ||
+        !/^[0-9a-f]{32}(,[0-9a-f]{32})*$/i.test(input.authority)) {
+        data.result.code = 'INVALID_ID';
+        return;
+    }
+
+    try {
+        data.result = MHSC_DynatraceGroupAjax.lookup(input.authority);
+    } catch (e) {
+        data.result.code = 'LOOKUP_ERROR';
+        gs.warn('[MHSC AD Group] Script Include の呼び出しに失敗しました。');
+    }
+})();

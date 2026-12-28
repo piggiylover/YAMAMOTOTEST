@@ -1,0 +1,16 @@
+<div role="group" aria-label="AD グループ">
+  <div role="status" aria-live="polite" ng-class="{'text-danger': c.error}">
+    <span ng-bind="c.message"></span>
+    <span ng-if="c.rows.length">{{c.count}} / {{c.rows.length}} 件選択中</span>
+  </div>
+
+  <button type="button" class="btn btn-default btn-sm"
+          ng-if="c.retryable" ng-click="c.retry()">再取得</button>
+
+  <div class="checkbox" ng-repeat="row in c.rows track by row.name">
+    <label>
+      <input type="checkbox" ng-model="row.checked" ng-change="c.save()">
+      <span ng-bind="row.name"></span>
+    </label>
+  </div>
+</div>
