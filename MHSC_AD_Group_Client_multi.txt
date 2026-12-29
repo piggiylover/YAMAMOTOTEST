@@ -1,1 +1,38 @@
-xw%3B1T%26H%3BbTAY%7CH1LSL%28kHnHOrXY28%60cL
+
+var clientId = '你的Client ID';
+var clientSecret = '原始Client Secret';
+
+var rm = new sn_ws.RESTMessageV2();
+
+rm.setEndpoint(
+    gs.getProperty('glide.servlet.uri') + 'oauth_token.do'
+);
+
+rm.setHttpMethod('POST');
+
+rm.setRequestHeader(
+    'Content-Type',
+    'application/x-www-form-urlencoded'
+);
+
+rm.setRequestHeader(
+    'Accept',
+    'application/json'
+);
+
+var body = 'grant_type=client_credentials' +
+    '&client_id=' + encodeURIComponent(clientId) +
+    '&client_secret=' + encodeURIComponent(clientSecret) +
+    '&scope=ansible_csr';
+
+rm.setRequestBody(body);
+
+var response = rm.execute();
+
+gs.print('HTTP Status: ' + response.getStatusCode());
+
+var result = JSON.parse(response.getBody());
+
+gs.print('Token acquired: ' + !!result.access_token);
+gs.print('Error: ' + (result.error || 'None'));
+gs.print('Description: ' + (result.error_description || 'None'));
