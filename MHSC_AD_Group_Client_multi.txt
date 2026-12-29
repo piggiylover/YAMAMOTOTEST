@@ -1,38 +1,48 @@
+<div id="mhsc_dt_ad_group_list"
+     style="display:grid;
+            grid-template-columns:repeat(2,minmax(0,1fr));
+            column-gap:20px;
+            max-height:18em;
+            overflow:auto;"> </div>
 
-var clientId = '你的Client ID';
-var clientSecret = '原始Client Secret';
 
-var rm = new sn_ws.RESTMessageV2();
 
-rm.setEndpoint(
-    gs.getProperty('glide.servlet.uri') + 'oauth_token.do'
-);
 
-rm.setHttpMethod('POST');
 
-rm.setRequestHeader(
-    'Content-Type',
-    'application/x-www-form-urlencoded'
-);
+    <div class="ad-group-list">
 
-rm.setRequestHeader(
-    'Accept',
-    'application/json'
-);
+    <div class="checkbox"
+         ng-repeat="row in c.rows track by row.name">
 
-var body = 'grant_type=client_credentials' +
-    '&client_id=' + encodeURIComponent(clientId) +
-    '&client_secret=' + encodeURIComponent(clientSecret) +
-    '&scope=ansible_csr';
+        <label>
+            <input type="checkbox"
+                   ng-model="row.checked"
+                   ng-change="c.save()">
+            <span ng-bind="row.name"></span>
+        </label>
 
-rm.setRequestBody(body);
+    </div>
 
-var response = rm.execute();
+</div>
 
-gs.print('HTTP Status: ' + response.getStatusCode());
 
-var result = JSON.parse(response.getBody());
 
-gs.print('Token acquired: ' + !!result.access_token);
-gs.print('Error: ' + (result.error || 'None'));
-gs.print('Description: ' + (result.error_description || 'None'));
+.ad-group-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+    row-gap: 8px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.ad-group-list .checkbox {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+    .ad-group-list {
+        grid-template-columns: 1fr;
+    }
+}
